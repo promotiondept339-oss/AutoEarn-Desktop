@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -108,6 +109,10 @@ ROLES = {
    "privacy, scope, platform rules and missing confirmations. Return PASS or FIX and exact reasons. Do not "
    "silently invent missing facts.")
 }
+
+@app.get("/")
+def dashboard_page():
+    return FileResponse(Path(__file__).with_name("dashboard.html"))
 
 @app.get("/health")
 def health():
