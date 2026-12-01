@@ -28,6 +28,8 @@ jobs:
         with:
           gradle-version: '8.7'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools, platforms;android-34, build-tools;34.0.0'
       - run: yes | sdkmanager --licenses
       - run: gradle -p android :app:assembleDebug
       - uses: actions/upload-artifact@v4
