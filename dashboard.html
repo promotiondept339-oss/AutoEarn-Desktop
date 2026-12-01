@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10233f"><title>AutoEarn AI</title>
+<style>
+:root{color-scheme:light;--navy:#10233f;--blue:#2563eb;--ink:#18243a;--muted:#66758b;--line:#e3e9f1;--bg:#f4f7fb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}header{background:var(--navy);color:white;padding:22px max(18px,calc((100vw - 1100px)/2))}header h1{margin:0;font-size:25px}header p{margin:3px 0 0;color:#c5d3e5}.wrap{max-width:1100px;margin:22px auto;padding:0 16px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:white;border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 2px 9px #10233f08}.metric{font-size:25px;font-weight:750;margin-top:5px}.muted{color:var(--muted);font-size:13px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}h2{font-size:17px;margin:0 0 12px}label{display:block;font-size:13px;font-weight:650;margin:9px 0 4px}input,textarea,select{width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:8px;font:inherit;background:white}textarea{min-height:82px;resize:vertical}button{border:0;background:var(--blue);color:white;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer;margin-top:10px}button.secondary{background:#e9eef7;color:var(--navy)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{margin:12px 0;padding:10px 12px;border-radius:8px;background:#eaf2ff;color:#16449a}.item{border-top:1px solid var(--line);padding:10px 0}.item:first-child{border-top:0}.output{white-space:pre-wrap;background:#f6f8fc;border-radius:8px;padding:12px;max-height:280px;overflow:auto}.warn{font-size:12px;color:#8a4b08;margin-top:8px}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}.wrap{margin-top:14px}.metric{font-size:21px}}
+</style></head><body>
+<header><h1>AutoEarn AI</h1><p>Your freelance business command centre · Android + Windows shared API</p></header>
+<main class="wrap">
+<div id="status" class="status">Connecting to AutoEarn AI…</div>
+<section class="grid">
+<div class="card"><div class="muted">Monthly target</div><div class="metric" id="target">৳50,000</div></div>
+<div class="card"><div class="muted">Leads tracked</div><div class="metric" id="leads">—</div></div>
+<div class="card"><div class="muted">AI drafts awaiting review</div><div class="metric" id="drafts">—</div></div>
+<div class="card"><div class="muted">Verified income (BDT)</div><div class="metric" id="income">৳0</div></div>
+</section>
+<section class="layout">
+<div class="card"><h2>Add a lead</h2><form id="leadForm">
+<label>Business / client name</label><input name="business" required maxlength="180" placeholder="Business name">
+<label>Contact (optional)</label><input name="contact" placeholder="Public business contact">
+<label>Source URL (optional)</label><input name="source_url" type="url" placeholder="https://…">
+<label>Service you can provide</label><input name="service" placeholder="Social media content, CV editing…">
+<label>Notes / job brief</label><textarea name="notes" placeholder="Only facts you have verified"></textarea>
+<button>Add lead</button></form></div>
+<div class="card"><h2>Run an AI agent</h2><form id="agentForm">
+<label>Agent task</label><select name="kind"><option value="qualify_lead">Client Hunter · qualify a lead</option><option value="write_pitch">Sales Agent · write a proposal</option><option value="create_sample">Work Creator · create a sample</option><option value="client_reply">Client Manager · draft a reply</option><option value="review_work">Quality Reviewer · review work</option></select>
+<label>Lead ID (optional)</label><input name="lead_id" type="number" min="1" placeholder="e.g. 1">
+<label>Brief / context</label><textarea name="brief" placeholder="Paste the job brief or work to review. Remove private data first."></textarea>
+<button>Generate AI draft</button><p class="warn">AI needs an API key configured on the server. This creates a draft only; it does not contact clients or submit proposals.</p></form></div>
+<div class="card"><h2>Recent leads</h2><div id="leadList" class="muted">No leads yet.</div></div>
+<div class="card"><h2>Latest AI tasks</h2><div id="taskList" class="muted">No tasks yet.</div></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);const status=(s)=>$('status').textContent=s;
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});let data;try{data=await r.json()}catch{data={detail:'Unexpected server response'}}if(!r.ok)throw Error(data.detail||'Request failed');return data}
+async function refresh(){try{const d=await api('/dashboard');$('target').textContent='৳'+Number(d.monthly_target_bdt).toLocaleString();$('leads').textContent=d.leads;$('drafts').textContent=d.drafts_awaiting_approval;$('income').textContent='৳'+Number(d.verified_income_bdt).toLocaleString();const ls=await api('/leads');$('leadList').innerHTML=ls.length?ls.slice(0,8).map(x=>'<div class="item"><b>#'+x.id+' '+escapeHtml(x.business)+'</b><div class="muted">'+escapeHtml(x.service||'Service not set')+' · '+escapeHtml(x.status)+'</div></div>').join(''):'No leads yet.';const ts=await api('/tasks');$('taskList').innerHTML=ts.length?ts.slice(0,5).map(x=>'<div class="item"><b>#'+x.id+' '+escapeHtml(x.kind)+'</b><div class="muted">'+escapeHtml(x.status)+'</div><div class="output">'+escapeHtml(x.output.slice(0,700))+'</div></div>').join(''):'No tasks yet.';status('AutoEarn AI connected. AI configured: '+(await api('/health')).ai_configured)}catch(e){status('Connection issue: '+e.message)}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('leadForm').addEventListener('submit',async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));try{await api('/leads',{method:'POST',body:JSON.stringify(o)});e.target.reset();status('Lead saved.');refresh()}catch(x){status(x.message)}});
+$('agentForm').addEventListener('submit',async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.lead_id=o.lead_id?Number(o.lead_id):null;try{const d=await api('/agents/run',{method:'POST',body:JSON.stringify(o)});status('Draft created as task #'+d.task_id+'. No external action was taken.');refresh()}catch(x){status(x.message)}});
+refresh();
+</script></body></html>
